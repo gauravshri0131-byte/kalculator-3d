@@ -227,6 +227,44 @@ void main() {
       expect(engine.resultText, '10');
     });
 
+    // Trailing dangling operator before equals:
+    // e.g. 2 + 2 + = -> 4 (NOT 6), 8 + 2 + = -> 10 (NOT 12)
+    test('Test trailing dangling binary operator before equals', () {
+      engine.inputDigit('2');
+      engine.setOperator('+');
+      engine.inputDigit('2');
+      engine.setOperator('+');
+      engine.equals();
+      expect(engine.resultText, '4');
+      expect(engine.expression, '2+2=');
+
+      engine.clear();
+      engine.inputDigit('8');
+      engine.setOperator('+');
+      engine.inputDigit('2');
+      engine.setOperator('+');
+      engine.equals();
+      expect(engine.resultText, '10');
+      expect(engine.expression, '8+2=');
+
+      engine.clear();
+      engine.inputDigit('5');
+      engine.setOperator('+');
+      engine.equals();
+      expect(engine.resultText, '5');
+      expect(engine.expression, '5=');
+
+      engine.clear();
+      engine.inputDigit('1');
+      engine.inputDigit('0');
+      engine.setOperator('×');
+      engine.inputDigit('3');
+      engine.setOperator('−');
+      engine.equals();
+      expect(engine.resultText, '30');
+      expect(engine.expression, '10×3=');
+    });
+
     // Required Test: long values and Indian comma formatting: 9875642312
     test('Test long values and Indian comma formatting: 9875642312', () {
       const longNumber = '9875642312';

@@ -136,6 +136,16 @@ class CalculatorEngine extends ChangeNotifier {
     notifyListeners();
   }
 
+  static bool _isBinaryOperator(String t) =>
+      t == '+' ||
+      t == '−' ||
+      t == '-' ||
+      t == '×' ||
+      t == '*' ||
+      t == '÷' ||
+      t == '/' ||
+      t == '^';
+
   /// Input scientific postfix operator: ², ³, !, or power ^
   void inputPostfix(String op) {
     onPlaySound?.call('op');
@@ -145,7 +155,18 @@ class CalculatorEngine extends ChangeNotifier {
       _tokens.clear();
       _tokens.add(_currentInput);
       _hasEvaluated = false;
-    } else if (!_waitingForOperand) {
+    } else if (_waitingForOperand) {
+      if (_tokens.isNotEmpty && _isBinaryOperator(_tokens.last)) {
+        if (op == '^') {
+          _tokens[_tokens.length - 1] = op;
+          _expression = _tokens.join('');
+          notifyListeners();
+          return;
+        } else {
+          _tokens.removeLast();
+        }
+      }
+    } else {
       _tokens.add(_currentInput);
     }
     _tokens.add(op);
@@ -401,19 +422,20 @@ class CalculatorEngine extends ChangeNotifier {
     }
 
     if (_tokens.isNotEmpty) {
-      final lastToken = _tokens.last;
-      final isBinaryOp = lastToken == '+' ||
-          lastToken == '−' ||
-          lastToken == '-' ||
-          lastToken == '×' ||
-          lastToken == '*' ||
-          lastToken == '÷' ||
-          lastToken == '/' ||
-          lastToken == '^';
-      final isOpenParenOrFunc = lastToken == '(' || lastToken.endsWith('(');
+      // If user pressed a trailing binary operator (e.g. 2+2+= or 8+2+=)
+      // without entering another operand, ignore/drop the trailing binary operator(s).
+      while (_tokens.isNotEmpty && _waitingForOperand && _isBinaryOperator(_tokens.last)) {
+        _tokens.removeLast();
+      }
 
-      if (isBinaryOp || isOpenParenOrFunc) {
-        _tokens.add(_currentInput);
+      if (_tokens.isNotEmpty) {
+        final lastToken = _tokens.last;
+        final isBinaryOp = _isBinaryOperator(lastToken);
+        final isOpenParenOrFunc = lastToken == '(' || lastToken.endsWith('(');
+
+        if (isBinaryOp || isOpenParenOrFunc) {
+          _tokens.add(_currentInput);
+        }
       }
 
       // Auto-close any unclosed parentheses

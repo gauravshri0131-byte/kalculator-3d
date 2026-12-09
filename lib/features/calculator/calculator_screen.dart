@@ -45,24 +45,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     _engine.onCalculationCompleted = (expression, result) {
       HistoryService.instance.addRecord(expression, result);
     };
-
-    _engine.onPlaySound = (type, [digitVal = 0]) {
-      final soundEnabled = widget.prefs.soundEnabled;
-      switch (type) {
-        case 'digit':
-          AudioService.playDigitSound(digit: digitVal, soundEnabled: soundEnabled);
-          break;
-        case 'op':
-          AudioService.playOpSound(soundEnabled: soundEnabled);
-          break;
-        case 'clear':
-          AudioService.playClearSound(soundEnabled: soundEnabled);
-          break;
-        case 'equals':
-          AudioService.playEqualsSound(soundEnabled: soundEnabled);
-          break;
-      }
-    };
   }
 
   @override

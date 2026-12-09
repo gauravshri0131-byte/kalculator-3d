@@ -17,7 +17,6 @@ Future<void> initAudioBackend(Set<String> filenames) async {
 
   try {
     _ensureContext();
-    // Preload and decode all piano assets into WebAudio buffers
     await Future.wait(filenames.map(_decodeAsset));
   } catch (_) {}
 }
@@ -30,11 +29,10 @@ Future<web.AudioBuffer?> _decodeAsset(String filename) async {
 
   try {
     ByteData? byteData;
-    try {
-      byteData = await rootBundle.load('assets/audio/piano/$filename');
-    } catch (_) {
+    for (final prefix in const ['assets/audio/kmg/', 'assets/audio/piano/', 'assets/audio/']) {
       try {
-        byteData = await rootBundle.load('assets/audio/$filename');
+        byteData = await rootBundle.load('$prefix$filename');
+        break;
       } catch (_) {}
     }
     if (byteData == null) return null;

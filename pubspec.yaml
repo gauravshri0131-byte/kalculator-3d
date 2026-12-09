@@ -54,6 +54,7 @@ flutter:
   assets:
     - assets/models/kinetic_totem.glb
     - assets/audio/
+    - assets/audio/kmg/
     - assets/audio/piano/
     - assets/geometry/
     - assets/icon/

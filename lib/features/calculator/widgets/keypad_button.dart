@@ -67,7 +67,7 @@ class _KeypadButtonState extends State<KeypadButton>
       _pressController.forward();
     }
     AudioService.playPianoNote(widget.label, soundEnabled: widget.soundEnabled);
-    if (widget.isEquals) {
+    if (widget.isEquals || widget.label == '=') {
       AudioService.vibrateCalculation();
     } else {
       AudioService.vibrateButtonTap();

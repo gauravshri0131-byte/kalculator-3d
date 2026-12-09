@@ -4,88 +4,98 @@ import 'audio_backend_stub.dart'
     if (dart.library.io) 'audio_backend_io.dart'
     if (dart.library.js_interop) 'audio_backend_web.dart';
 
-/// Authentic Grand Piano Audio & SFX Service mapped to every calculator key & gesture.
-/// Uses soundfont notes from Benjamin Gleitz's FatBoy acoustic grand piano collection.
+/// Koi Mil Gaya Computer Tune SFX Service mapped to every calculator key & gesture.
+/// Digit presses step sequentially through the iconic spaceship computer call ("au -> au -> o").
 class AudioService {
   static bool _initialized = false;
 
-  static const Map<String, String> _pianoKeyMap = {
-    '0': 'C4.mp3',
-    '1': 'D4.mp3',
-    '2': 'E4.mp3',
-    '3': 'F4.mp3',
-    '4': 'G4.mp3',
-    '5': 'A4.mp3',
-    '6': 'B4.mp3',
-    '7': 'C5.mp3',
-    '8': 'D5.mp3',
-    '9': 'E5.mp3',
-    '.': 'F5.mp3',
-    '+/-': 'Eb4.mp3',
-    '+': 'G3.mp3',
-    '-': 'F3.mp3',
-    '−': 'F3.mp3',
-    '×': 'A3.mp3',
-    '*': 'A3.mp3',
-    '÷': 'D3.mp3',
-    '/': 'D3.mp3',
-    '%': 'G5.mp3',
-    'C': 'C3.mp3',
-    'AC': 'C3.mp3',
-    '⌫': 'Bb3.mp3',
-    'backspace': 'Bb3.mp3',
-    '=': 'C6.mp3',
-    // Scientific functions mappings
-    'sin': 'E4.mp3',
-    'cos': 'F4.mp3',
-    'tan': 'G4.mp3',
-    'sin⁻¹': 'A4.mp3',
-    'cos⁻¹': 'B4.mp3',
-    'tan⁻¹': 'C5.mp3',
-    'sqrt': 'D5.mp3',
-    'cbrt': 'E5.mp3',
-    'log': 'F5.mp3',
-    'ln': 'G5.mp3',
-    'π': 'C4.mp3',
-    'e': 'D4.mp3',
-    '²': 'A3.mp3',
-    '³': 'Bb3.mp3',
-    '^': 'G3.mp3',
-    '!': 'C6.mp3',
-    '1/x': 'Eb4.mp3',
-    'abs': 'E4.mp3',
-    'exp': 'G5.mp3',
-    'DEG': 'C5.mp3',
-    'RAD': 'D5.mp3',
-    'INV': 'Eb4.mp3',
-    'MC': 'C3.mp3',
-    'MR': 'E4.mp3',
-    'M+': 'G4.mp3',
-    'M−': 'F3.mp3',
-  };
-
-  static const List<String> _scaleFallback = [
-    'C4.mp3',
-    'D4.mp3',
-    'E4.mp3',
-    'F4.mp3',
-    'G4.mp3',
-    'A4.mp3',
-    'B4.mp3',
-    'C5.mp3',
-    'D5.mp3',
-    'E5.mp3',
-    'F5.mp3',
-    'G5.mp3',
+  /// Sequential 6-note Koi Mil Gaya computer motif:
+  /// Step 1: kmg_1 ("au") -> Step 2: kmg_2 ("au") -> Step 3: kmg_3 ("o")
+  /// Step 4: kmg_4 ("au") -> Step 5: kmg_5 ("au") -> Step 6: kmg_6 ("o")
+  static const List<String> _kmgDigitSequence = [
+    'kmg_1.mp3',
+    'kmg_2.mp3',
+    'kmg_3.mp3',
+    'kmg_4.mp3',
+    'kmg_5.mp3',
+    'kmg_6.mp3',
   ];
 
-  static int _scaleIndex = 0;
+  static const Set<String> _digitKeys = {
+    '0',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '.',
+    'π',
+    'e',
+  };
 
-  /// Initializes the platform audio backend and preloads piano SFX samples.
+  static const Set<String> _clearKeys = {
+    'C',
+    'AC',
+    '⌫',
+    'backspace',
+  };
+
+  static const String _equalsClip = 'kmg_equals.mp3';
+  static const String _opClip = 'kmg_op.mp3';
+  static const String _clearClip = 'kmg_clear.mp3';
+
+  static int _sequenceIndex = 0;
+
+  static Set<String> get _allClips => {
+        ..._kmgDigitSequence,
+        _equalsClip,
+        _opClip,
+        _clearClip,
+      };
+
+  /// Exposes current sequence step for deterministic unit testing.
+  @visibleForTesting
+  static int get sequenceIndex => _sequenceIndex;
+
+  /// Resets melody step index back to beginning ("au").
+  @visibleForTesting
+  static void resetSequence() {
+    _sequenceIndex = 0;
+  }
+
+  /// Resolves which Koi Mil Gaya SFX clip should play for [key] and advances sequence on digits.
+  @visibleForTesting
+  static String resolveClipForKey(String key) {
+    if (key == '=' || key == 'equals') {
+      _sequenceIndex = 0;
+      return _equalsClip;
+    }
+
+    if (_clearKeys.contains(key)) {
+      if (key == 'C' || key == 'AC') {
+        _sequenceIndex = 0;
+      }
+      return _clearClip;
+    }
+
+    if (_digitKeys.contains(key)) {
+      final clip = _kmgDigitSequence[_sequenceIndex % _kmgDigitSequence.length];
+      _sequenceIndex = (_sequenceIndex + 1) % _kmgDigitSequence.length;
+      return clip;
+    }
+
+    return _opClip;
+  }
+
+  /// Initializes the platform audio backend and preloads all Koi Mil Gaya SFX samples.
   static Future<void> init() async {
     if (_initialized) return;
     try {
-      await initAudioBackend(_pianoKeyMap.values.toSet());
+      await initAudioBackend(_allClips);
     } catch (e) {
       debugPrint('AudioService init error: $e');
     } finally {
@@ -93,7 +103,7 @@ class AudioService {
     }
   }
 
-  /// Triggers instant piano playback with polyphonic mixing and tactile haptic response.
+  /// Triggers instant Koi Mil Gaya SFX playback and tactile system click feedback.
   static void playPianoNote(String key, {bool soundEnabled = true}) {
     if (!soundEnabled) return;
 
@@ -101,13 +111,8 @@ class AudioService {
       SystemSound.play(SystemSoundType.click);
     } catch (_) {}
 
-    String? filename = _pianoKeyMap[key];
-    if (filename == null) {
-      filename = _scaleFallback[_scaleIndex % _scaleFallback.length];
-      _scaleIndex++;
-    }
-
-    final double vol = (key == '=' || key == '!') ? 1.0 : 0.95;
+    final filename = resolveClipForKey(key);
+    final double vol = (key == '=' || key == '!' || key == 'equals') ? 1.0 : 0.95;
     playAudioBackendNote(filename, vol);
   }
 
@@ -119,7 +124,7 @@ class AudioService {
   /// Triggered when tapping directly on the 3D digits display stage
   static void playDigitTapSound({bool soundEnabled = true}) {
     if (soundEnabled) {
-      playPianoNote('=', soundEnabled: soundEnabled);
+      playPianoNote('1', soundEnabled: soundEnabled);
     }
     vibrateCalculation();
   }
